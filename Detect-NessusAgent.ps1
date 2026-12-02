@@ -1,0 +1,33 @@
+﻿$NessusCliPath = Join-Path $env:ProgramFiles 'Tenable\Nessus Agent\nessuscli.exe'
+$ExpectedController = 'sensor.cloud.tenable.com:443'
+
+if (-not (Test-Path -LiteralPath $NessusCliPath -PathType Leaf)) {
+    Write-Output "Nessus Agent CLI not found: $NessusCliPath"
+    exit 1
+}
+
+try {
+    $statusOutput = (& $NessusCliPath agent status 2>&1 | Out-String)
+    $statusExitCode = $LASTEXITCODE
+}
+catch {
+    Write-Output "Unable to query Nessus Agent status: $($_.Exception.Message)"
+    exit 1
+}
+
+if ($statusExitCode -ne 0) {
+    Write-Output "Nessus Agent status command failed with exit code $statusExitCode."
+    exit 1
+}
+
+$isRunning = $statusOutput -match '(?im)^\s*Running:\s*Yes\s*$'
+$expectedControllerPattern = [regex]::Escape($ExpectedController)
+$isConnected = $statusOutput -match "(?im)^\s*Link status:\s*Connected to\s+$expectedControllerPattern\s*$"
+
+if ($isRunning -and $isConnected) {
+    Write-Output "Nessus Agent is running and connected to $ExpectedController."
+    exit 0
+}
+
+Write-Output 'Nessus Agent is not running or is not connected to the expected controller.'
+exit 1

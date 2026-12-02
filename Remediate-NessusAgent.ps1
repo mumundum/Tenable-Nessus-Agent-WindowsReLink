@@ -1,0 +1,101 @@
+﻿$NessusCliPath = Join-Path $env:ProgramFiles 'Tenable\Nessus Agent\nessuscli.exe'
+$LinkKey = 'REPLACE_WITH_TENABLE_LINK_KEY'
+$ProxyHost = 'proxy.company.com'
+$ProxyPort = 8080
+$ExpectedController = 'sensor.cloud.tenable.com:443'
+$ProxyConnectTimeoutSeconds = 5
+
+function Test-NessusAgentConnected {
+    $statusOutput = (& $NessusCliPath agent status 2>&1 | Out-String)
+    $statusExitCode = $LASTEXITCODE
+
+    if ($statusExitCode -ne 0) {
+        throw "Nessus Agent status command failed with exit code $statusExitCode."
+    }
+
+    $expectedControllerPattern = [regex]::Escape($ExpectedController)
+    return (
+        ($statusOutput -match '(?im)^\s*Running:\s*Yes\s*$') -and
+        ($statusOutput -match "(?im)^\s*Link status:\s*Connected to\s+$expectedControllerPattern\s*$")
+    )
+}
+
+function Test-TcpPort {
+    param (
+        [string]$ComputerName,
+        [int]$Port,
+        [int]$TimeoutSeconds
+    )
+
+    $client = New-Object System.Net.Sockets.TcpClient
+    $asyncResult = $null
+
+    try {
+        $asyncResult = $client.BeginConnect($ComputerName, $Port, $null, $null)
+
+        if (-not $asyncResult.AsyncWaitHandle.WaitOne([TimeSpan]::FromSeconds($TimeoutSeconds))) {
+            return $false
+        }
+
+        $client.EndConnect($asyncResult)
+        return $true
+    }
+    catch {
+        return $false
+    }
+    finally {
+        if ($null -ne $asyncResult) {
+            $asyncResult.AsyncWaitHandle.Close()
+        }
+
+        $client.Close()
+    }
+}
+
+if (-not (Test-Path -LiteralPath $NessusCliPath -PathType Leaf)) {
+    Write-Output "Nessus Agent CLI not found: $NessusCliPath"
+    exit 1
+}
+
+if ([string]::IsNullOrWhiteSpace($LinkKey) -or $LinkKey -eq 'REPLACE_WITH_TENABLE_LINK_KEY') {
+    Write-Output 'Configure $LinkKey in the remediation script before deployment.'
+    exit 1
+}
+
+try {
+    if (Test-NessusAgentConnected) {
+        Write-Output "Nessus Agent is already connected to $ExpectedController; no relink needed."
+        exit 0
+    }
+}
+catch {
+    Write-Output "Unable to verify Nessus Agent status: $($_.Exception.Message)"
+    exit 1
+}
+
+if (-not (Test-TcpPort -ComputerName $ProxyHost -Port $ProxyPort -TimeoutSeconds $ProxyConnectTimeoutSeconds)) {
+    Write-Output "Proxy $ProxyHost`:$ProxyPort is not reachable; relink was not attempted."
+    exit 1
+}
+
+try {
+    $linkOutput = (& $NessusCliPath agent link "--key=$LinkKey" --cloud "--proxy-host=$ProxyHost" "--proxy-port=$ProxyPort" 2>&1 | Out-String)
+    $linkExitCode = $LASTEXITCODE
+}
+catch {
+    Write-Output "Nessus Agent relink command could not be started: $($_.Exception.Message)"
+    exit 1
+}
+
+$safeLinkOutput = $linkOutput.Replace($LinkKey, '[REDACTED]')
+if (-not [string]::IsNullOrWhiteSpace($safeLinkOutput)) {
+    Write-Output $safeLinkOutput.Trim()
+}
+
+if ($linkExitCode -ne 0) {
+    Write-Output "Nessus Agent relink failed with exit code $linkExitCode."
+    exit 1
+}
+
+Write-Output 'Nessus Agent relink command completed successfully.'
+exit 0
