@@ -19,7 +19,7 @@ function Test-NessusAgentConnected {
     $statusExitCode = $LASTEXITCODE
 
     if ($statusExitCode -ne 0) {
-        throw "Nessus Agent status command failed with exit code $statusExitCode."
+        throw "Error: Nessus Agent status command failed with exit code $statusExitCode."
     }
 
     $expectedControllerPattern = [regex]::Escape($ExpectedController)
@@ -67,23 +67,23 @@ if (-not (Test-Path -LiteralPath $NessusCliPath -PathType Leaf)) {
 }
 
 if ([string]::IsNullOrWhiteSpace($LinkKey) -or $LinkKey -eq 'REPLACE_WITH_TENABLE_LINK_KEY') {
-    Write-Error 'Configure $LinkKey in the remediation script before deployment.'
+    Write-Warning "Warning: Configure $LinkKey in the remediation script before deployment."
     exit 1
 }
 
 try {
     if (Test-NessusAgentConnected) {
-        Write-Output "Nessus Agent is already connected to $ExpectedController; no relink needed."
+        Write-Warning "Warning: Nessus Agent is already connected to $ExpectedController; no relink needed."
         exit 0
     }
 }
 catch {
-    Write-Output "Unable to verify Nessus Agent status: $($_.Exception.Message)"
+    Write-Warning "Warning: Unable to verify Nessus Agent status: $($_.Exception.Message)"
     exit 1
 }
 
 if (-not (Test-TcpPort -ComputerName $ProxyHost -Port $ProxyPort -TimeoutSeconds $ProxyConnectTimeoutSeconds)) {
-    Write-Output "Proxy $ProxyHost`:$ProxyPort is not reachable; relink was not attempted."
+    Write-Warning "Warning: Proxy $ProxyHost`:$ProxyPort is not reachable; relink was not attempted."
     exit 1
 }
 
@@ -106,5 +106,5 @@ if ($linkExitCode -ne 0) {
     exit 1
 }
 
-Write-Output 'Nessus Agent relink command completed successfully.'
+Write-Output 'Remediate: Nessus Agent relink command completed successfully.'
 exit 0

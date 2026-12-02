@@ -34,9 +34,9 @@ $expectedControllerPattern = [regex]::Escape($ExpectedController)
 $isConnected = $statusOutput -match "(?im)^\s*Link status:\s*Connected to\s+$expectedControllerPattern\s*$"
 
 if ($isRunning -and $isConnected) {
-    Write-Output "Nessus Agent is running and connected to $ExpectedController."
+    Write-Output "Compliant: Nessus Agent is running and connected to $ExpectedController."
     exit 0
 }
 
-Write-Output 'Nessus Agent is not running or is not connected to the expected controller.'
+Write-Warning 'Non-compliant: Nessus Agent is not running or is not connected to the expected controller.'
 exit 1
