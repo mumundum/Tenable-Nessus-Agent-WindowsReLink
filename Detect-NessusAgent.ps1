@@ -1,4 +1,12 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿<#
+.SYNOPSIS
+Detects whether the Tenable Nessus Agent is running and connected to the expected controller.
+
+Usage: Use this script as the "Detection script" paired with Remediate-NessusAgent.ps1 in Intune Remediations. Run in 64-bit PowerShell as SYSTEM.
+Return: exits with code 0 when compliant, or code 1 when remediation is needed or detection fails.
+#>
+
+$ErrorActionPreference = 'Stop'
 $NessusCliPath = Join-Path $env:ProgramFiles 'Tenable\Nessus Agent\nessuscli.exe'
 $ExpectedController = 'sensor.cloud.tenable.com:443'
 

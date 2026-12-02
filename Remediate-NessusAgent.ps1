@@ -1,4 +1,12 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿<#
+.SYNOPSIS
+Relinks the Tenable Nessus Agent to the configured Tenable controller through the configured proxy.
+
+Usage: Use this script as the "Remediation script" paired with Detect-NessusAgent.ps1 in Intune Remediations. Run in 64-bit PowerShell as SYSTEM.
+Return: exits with code 0 on success and code 1 if remediation fails.
+#>
+
+$ErrorActionPreference = 'Stop'
 $NessusCliPath = Join-Path $env:ProgramFiles 'Tenable\Nessus Agent\nessuscli.exe'
 $LinkKey = 'REPLACE_WITH_TENABLE_LINK_KEY'
 $ProxyHost = 'proxy.company.com'
@@ -54,7 +62,7 @@ function Test-TcpPort {
 }
 
 if (-not (Test-Path -LiteralPath $NessusCliPath -PathType Leaf)) {
-    Write-Error "Erro: Nessus Agent CLI not found: $NessusCliPath"
+    Write-Error "Error: Nessus Agent CLI not found: $NessusCliPath"
     exit 1
 }
 
