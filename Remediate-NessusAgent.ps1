@@ -1,4 +1,5 @@
-﻿$NessusCliPath = Join-Path $env:ProgramFiles 'Tenable\Nessus Agent\nessuscli.exe'
+﻿$ErrorActionPreference = 'Stop'
+$NessusCliPath = Join-Path $env:ProgramFiles 'Tenable\Nessus Agent\nessuscli.exe'
 $LinkKey = 'REPLACE_WITH_TENABLE_LINK_KEY'
 $ProxyHost = 'proxy.company.com'
 $ProxyPort = 8080
@@ -53,12 +54,12 @@ function Test-TcpPort {
 }
 
 if (-not (Test-Path -LiteralPath $NessusCliPath -PathType Leaf)) {
-    Write-Output "Nessus Agent CLI not found: $NessusCliPath"
+    Write-Error "Erro: Nessus Agent CLI not found: $NessusCliPath"
     exit 1
 }
 
 if ([string]::IsNullOrWhiteSpace($LinkKey) -or $LinkKey -eq 'REPLACE_WITH_TENABLE_LINK_KEY') {
-    Write-Output 'Configure $LinkKey in the remediation script before deployment.'
+    Write-Error 'Configure $LinkKey in the remediation script before deployment.'
     exit 1
 }
 
@@ -83,17 +84,17 @@ try {
     $linkExitCode = $LASTEXITCODE
 }
 catch {
-    Write-Output "Nessus Agent relink command could not be started: $($_.Exception.Message)"
+    Write-Error "Error: Nessus Agent relink command could not be started: $($_.Exception.Message)"
     exit 1
 }
 
 $safeLinkOutput = $linkOutput.Replace($LinkKey, '[REDACTED]')
 if (-not [string]::IsNullOrWhiteSpace($safeLinkOutput)) {
-    Write-Output $safeLinkOutput.Trim()
+    Write-Error $safeLinkOutput.Trim()
 }
 
 if ($linkExitCode -ne 0) {
-    Write-Output "Nessus Agent relink failed with exit code $linkExitCode."
+    Write-Error "Error: Nessus Agent relink failed with exit code $linkExitCode."
     exit 1
 }
 

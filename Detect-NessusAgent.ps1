@@ -1,8 +1,9 @@
-﻿$NessusCliPath = Join-Path $env:ProgramFiles 'Tenable\Nessus Agent\nessuscli.exe'
+﻿$ErrorActionPreference = 'Stop'
+$NessusCliPath = Join-Path $env:ProgramFiles 'Tenable\Nessus Agent\nessuscli.exe'
 $ExpectedController = 'sensor.cloud.tenable.com:443'
 
 if (-not (Test-Path -LiteralPath $NessusCliPath -PathType Leaf)) {
-    Write-Output "Nessus Agent CLI not found: $NessusCliPath"
+    Write-Error "Error: Nessus Agent CLI not found: $NessusCliPath"
     exit 1
 }
 
@@ -11,12 +12,12 @@ try {
     $statusExitCode = $LASTEXITCODE
 }
 catch {
-    Write-Output "Unable to query Nessus Agent status: $($_.Exception.Message)"
+    Write-Error "Error: Unable to query Nessus Agent status: $($_.Exception.Message)"
     exit 1
 }
 
 if ($statusExitCode -ne 0) {
-    Write-Output "Nessus Agent status command failed with exit code $statusExitCode."
+    Write-Error "Error: Nessus Agent status command failed with exit code $statusExitCode."
     exit 1
 }
 
