@@ -17,13 +17,14 @@ The detection script uses `nessuscli.exe agent status` to verify that:
 
 Before deployment, configure these values in `Remediate-NessusAgent.ps1`:
 
-- `$LinkKey`: the Tenable agent linking key.
+- `$EncodedLinkKey`: the Base64-encoded Tenable agent linking key. For example, encode a key with PowerShell using `[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('YOUR_LINK_KEY'))`.
 - `$ProxyHost`: the proxy hostname or IP address.
 - `$ProxyPort`: the proxy port.
 - `$ExpectedController`: the controller and port expected in the agent status output.
 
 The remediation script checks the current status before attempting a relink. It also verifies proxy TCP connectivity, then runs `nessuscli.exe agent link` with the configured link key and proxy settings.
 
+- Base64 is reversible encoding, not encryption. It does not protect the link key from someone who can read the script; do not treat it as secret storage.
 - Exit code `0` indicates that the agent is already compliant or the relink command completed successfully.
 - Exit code `1` indicates that the CLI or proxy is unavailable, configuration is incomplete, status verification failed, or relinking failed.
 

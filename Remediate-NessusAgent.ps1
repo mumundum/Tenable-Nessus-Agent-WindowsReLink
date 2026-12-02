@@ -8,7 +8,7 @@ Return: exits with code 0 on success and code 1 if remediation fails.
 
 $ErrorActionPreference = 'Stop'
 $NessusCliPath = Join-Path $env:ProgramFiles 'Tenable\Nessus Agent\nessuscli.exe'
-$LinkKey = 'REPLACE_WITH_TENABLE_LINK_KEY'
+$EncodedLinkKey = 'REPLACE_WITH_BASE64_ENCODED_TENABLE_LINK_KEY'
 $ProxyHost = 'proxy.company.com'
 $ProxyPort = 8080
 $ExpectedController = 'sensor.cloud.tenable.com:443'
@@ -66,8 +66,22 @@ if (-not (Test-Path -LiteralPath $NessusCliPath -PathType Leaf)) {
     exit 1
 }
 
-if ([string]::IsNullOrWhiteSpace($LinkKey) -or $LinkKey -eq 'REPLACE_WITH_TENABLE_LINK_KEY') {
-    Write-Warning "Warning: Configure $LinkKey in the remediation script before deployment."
+if ([string]::IsNullOrWhiteSpace($EncodedLinkKey) -or $EncodedLinkKey -eq 'REPLACE_WITH_BASE64_ENCODED_TENABLE_LINK_KEY') {
+    Write-Warning 'Warning: Configure $EncodedLinkKey in the remediation script before deployment.'
+    exit 1
+}
+
+try {
+    $LinkKeyBytes = [Convert]::FromBase64String($EncodedLinkKey)
+    $LinkKey = [System.Text.Encoding]::UTF8.GetString($LinkKeyBytes)
+}
+catch {
+    Write-Warning 'Warning: $EncodedLinkKey is not valid Base64.'
+    exit 1
+}
+
+if ([string]::IsNullOrWhiteSpace($LinkKey)) {
+    Write-Warning 'Warning: The decoded link key is empty.'
     exit 1
 }
 
