@@ -24,8 +24,11 @@ catch {
     exit 1
 }
 
-if ($statusExitCode -ne 0) {
-    Write-Error "Error: Nessus Agent status command failed with exit code $statusExitCode."
+$hasRunningStatus = $statusOutput -match '(?im)^\s*Running:\s*(Yes|No)\s*$'
+$hasLinkStatus = $statusOutput -match '(?im)^\s*Link status:\s*.+\s*$'
+
+if (-not ($hasRunningStatus -and $hasLinkStatus)) {
+    Write-Output "Non-compliant: Nessus Agent status command returned exit code $statusExitCode without recognizable Running and Link status fields."
     exit 1
 }
 

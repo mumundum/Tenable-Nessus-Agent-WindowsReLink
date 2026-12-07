@@ -18,8 +18,11 @@ function Test-NessusAgentConnected {
     $statusOutput = (& $NessusCliPath agent status 2>&1 | Out-String)
     $statusExitCode = $LASTEXITCODE
 
-    if ($statusExitCode -ne 0) {
-        throw "Error: Nessus Agent status command failed with exit code $statusExitCode."
+    $hasRunningStatus = $statusOutput -match '(?im)^\s*Running:\s*(Yes|No)\s*$'
+    $hasLinkStatus = $statusOutput -match '(?im)^\s*Link status:\s*.+\s*$'
+
+    if (-not ($hasRunningStatus -and $hasLinkStatus)) {
+        throw "Nessus Agent status command returned exit code $statusExitCode without recognizable Running and Link status fields."
     }
 
     $expectedControllerPattern = [regex]::Escape($ExpectedController)

@@ -1,4 +1,4 @@
-# Intune Remediation: Tenable Nessus Agent Re-Link
+﻿# Intune Remediation: Tenable Nessus Agent Re-Link
 
 These Windows PowerShell 5.1 scripts detect and remediate a Tenable Nessus Agent that is not running or is not connected to the expected Tenable controller. Deploy `Detect-NessusAgent.ps1` as the Intune detection script and `Remediate-NessusAgent.ps1` as its remediation script. Run both scripts in the 64-bit PowerShell host as SYSTEM.
 
