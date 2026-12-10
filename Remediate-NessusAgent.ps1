@@ -15,8 +15,15 @@ $ExpectedController = 'sensor.cloud.tenable.com:443'
 $ProxyConnectTimeoutSeconds = 5
 
 function Test-NessusAgentConnected {
-    $statusOutput = (& $NessusCliPath agent status 2>&1 | Out-String)
-    $statusExitCode = $LASTEXITCODE
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $statusOutput = (& $NessusCliPath agent status 2>&1 | Out-String)
+        $statusExitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
 
     $hasRunningStatus = $statusOutput -match '(?im)^\s*Running:\s*(Yes|No)\s*$'
     $hasLinkStatus = $statusOutput -match '(?im)^\s*Link status:\s*.+\s*$'
@@ -105,8 +112,15 @@ if (-not (Test-TcpPort -ComputerName $ProxyHost -Port $ProxyPort -TimeoutSeconds
 }
 
 try {
-    $linkOutput = (& $NessusCliPath agent link "--key=$LinkKey" --cloud "--proxy-host=$ProxyHost" "--proxy-port=$ProxyPort" 2>&1 | Out-String)
-    $linkExitCode = $LASTEXITCODE
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $linkOutput = (& $NessusCliPath agent link "--key=$LinkKey" --cloud "--proxy-host=$ProxyHost" "--proxy-port=$ProxyPort" 2>&1 | Out-String)
+        $linkExitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
 }
 catch {
     Write-Error "Error: Nessus Agent relink command could not be started: $($_.Exception.Message)"

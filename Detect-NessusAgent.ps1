@@ -16,8 +16,15 @@ if (-not (Test-Path -LiteralPath $NessusCliPath -PathType Leaf)) {
 }
 
 try {
-    $statusOutput = (& $NessusCliPath agent status 2>&1 | Out-String)
-    $statusExitCode = $LASTEXITCODE
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $statusOutput = (& $NessusCliPath agent status 2>&1 | Out-String)
+        $statusExitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
 }
 catch {
     Write-Error "Error: Unable to query Nessus Agent status: $($_.Exception.Message)"
@@ -29,6 +36,9 @@ $hasLinkStatus = $statusOutput -match '(?im)^\s*Link status:\s*.+\s*$'
 
 if (-not ($hasRunningStatus -and $hasLinkStatus)) {
     Write-Output "Non-compliant: Nessus Agent status command returned exit code $statusExitCode without recognizable Running and Link status fields."
+    if (-not [string]::IsNullOrWhiteSpace($statusOutput)) {
+        Write-Output $statusOutput.Trim()
+    }
     exit 1
 }
 
